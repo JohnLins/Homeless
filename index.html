@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>H♡meless — Meet SF Locals</title>
+  <style>
+    :root {
+      --theme: lightcoral;
+      --bg: #fff7f7;
+      --text: #222;
+      --muted: #666;
+      --green: #29a36a;
+      --red: #e04848;
+      --shadow: 0 10px 30px rgba(0,0,0,0.12);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text); background: var(--bg);
+      display: grid; place-items: stretch; min-height: 100vh;
+    }
+    .app {
+      display: grid; grid-template-rows: auto 1fr auto; gap: 14px; height: 100dvh; max-width: 480px; margin: 0 auto; padding: 10px 12px 16px;
+    }
+    header {
+      display: grid; gap: 4px; align-content: start; padding: 8px 4px 0;
+    }
+    .brand { display:flex; align-items:baseline; gap: 10px; }
+    .logo {
+      font-weight: 800; font-size: 28px; letter-spacing: 0.5px;
+      color: var(--theme);
+    }
+    .tag { color: var(--muted); font-size: 13px; }
+
+    .stack {
+      position: relative; height: 64dvh; min-height: 420px; max-height: 700px; margin: 0 4px;
+    }
+    .card {
+      position: absolute; inset: 0; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+      overflow: hidden; touch-action: none; user-select: none; will-change: transform;
+      display: grid; grid-template-rows: 1fr auto; transform-origin: 50% 85%;
+    }
+    .card img.photo { width: 100%; height: 100%; object-fit: cover; display:block; }
+    .info { padding: 12px 14px 14px; display: grid; gap: 6px; background: linear-gradient(to top, rgba(255,255,255,0.98), rgba(255,255,255,0.92)); }
+    .title { font-size: 20px; font-weight: 700; }
+    .bio { font-size: 14px; color: #444; line-height: 1.3; }
+
+    .pill {
+      position: absolute; top: 14px; padding: 8px 12px; border-radius: 999px; font-weight: 800; letter-spacing: 1px; font-size: 12px;
+      transform: rotate(-12deg); opacity: 0; scale: 0.9; transition: 120ms ease;
+    }
+    .pill.like { left: 14px; border: 3px solid var(--green); color: var(--green); background: rgba(41,163,106,0.08); }
+    .pill.nope { right: 14px; border: 3px solid var(--red); color: var(--red); background: rgba(224,72,72,0.08); transform: rotate(12deg); }
+
+    .actions { display: grid; grid-template-columns: 1fr auto 1fr; align-items:center; gap: 14px; padding: 10px 6px 6px; }
+    .spacer { height: 1px; background: #00000010; }
+    .btns { display: flex; gap: 18px; justify-content:center; }
+    .btn {
+      width: 66px; height: 66px; border-radius: 50%; border: none; background: white; box-shadow: var(--shadow);
+      display: grid; place-items: center; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .btn:active { transform: scale(0.96); box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+    .btn svg { width: 28px; height: 28px; }
+    .btn--nope { outline: 3px solid var(--red); }
+    .btn--like { outline: 3px solid var(--green); }
+    .btn--nope svg { fill: var(--red); }
+    .btn--like svg { fill: var(--green); }
+
+    .empty { display:grid; place-items:center; height: 100%; color: #888; }
+
+    /* Modal */
+    .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: 180ms ease; }
+    .modal.open { opacity: 1; pointer-events: auto; }
+    .sheet { width: min(92vw, 440px); border-radius: 22px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.28); overflow:hidden; }
+    .sheet header { background: var(--theme); color: #fff; padding: 14px 16px; }
+    .sheet header h3 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+    .sheet .content { padding: 14px 16px 18px; display: grid; gap: 12px; }
+    .sheet .house { width: 100%; height: 200px; object-fit: cover; border-radius: 14px; box-shadow: var(--shadow); }
+    .sheet .coords { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 14px; color: #333; }
+    .sheet .close { align-self: end; justify-self: end; padding: 10px 14px; border-radius: 12px; border: 0; background: var(--theme); color:#fff; font-weight:700; cursor:pointer; }
+
+    /* Intro bar */
+    .topbar { display:flex; align-items:center; justify-content: space-between; gap: 8px; }
+    .topbar .chip { background: #fff; color: var(--theme); border: 2px solid var(--theme); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">H♡meless</div>
+        </div>
+        <br/>
+        <div class="chip">Meet SF Locals</div>
+      </div>
+    </header>
+
+    <main class="stack" id="stack"></main>
+
+    <div class="actions">
+      <div class="spacer"></div>
+      <div class="btns">
+        <button class="btn btn--nope" id="btnNope" aria-label="Nope">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12l-4.9 4.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.9a1 1 0 0 0 1.41-1.42L13.41 12l4.9-4.89a1 1 0 0 0-.01-1.4Z"/></svg>
+        </button>
+        <button class="btn btn--like" id="btnLike" aria-label="Like">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.72-3.97-9.33-7.4C.87 11.3 1.3 8.4 3.2 6.8c1.66-1.4 4.3-1.2 5.9.4L12 10l2.9-2.8c1.6-1.6 4.2-1.8 5.9-.4 1.9 1.6 2.3 4.5.5 6.8C18.72 17.03 12 21 12 21Z"/></svg>
+        </button>
+      </div>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" style="z-index:9999">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header>
+        <h3 id="modalTitle">It’s a Match!</h3>
+      </header>
+      <div class="content">
+        <img class="house" id="houseImg" alt="Matched person's tent" />
+        <div class="coords" id="coords"></div>
+        <button class="close" id="closeModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ------- Demo Data -------
+    const profiles = [
+      { name: 'Alex', age: 28, bio: 'can I have a cig' },
+      { name: 'Jordan', age: 31, bio: 'we should beg tgr' },
+      { name: 'Riley', age: 26, bio: 'im for the streets. literally' },
+      { name: 'Taylor', age: 29, bio: 'come to my tent <3' },
+      { name: 'Casey', age: 27, bio: 'my tent has an ocean view' },
+      { name: 'Morgan', age: 33, bio: 'I have a CS degree' },
+      { name: 'Jamie', age: 25, bio: 'I get cold in my tent' },
+      { name: 'Quinn', age: 30, bio: 'AI took my job ;(' },
+    ];
+
+    // Image paths follow the same index: /ppl/{i}.png and /house/{i}.png
+
+    // ------- Helpers -------
+    const stack = document.getElementById('stack');
+    const btnLike = document.getElementById('btnLike');
+    const btnNope = document.getElementById('btnNope');
+
+    const modal = document.getElementById('modal');
+    const closeModalBtn = document.getElementById('closeModal');
+    const houseImg = document.getElementById('houseImg');
+    const coordsEl = document.getElementById('coords');
+
+    let idx = 0;
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(n, b)); }
+
+    function randomSFCoord(){
+      // Rough SF bounding box
+      const lat = 37.70 + Math.random() * (37.82 - 37.70);
+      const lng = -122.52 + Math.random() * (-122.35 + 122.52); // -122.52 .. -122.35
+      return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+    }
+
+    function preloadImages() {
+      profiles.forEach((_, i) => {
+        const a = new Image(); a.src = `ppl/${i}.png`;
+        const b = new Image(); b.src = `house/${i}.png`;
+      });
+    }
+
+    function createCard(i){
+      const p = profiles[i];
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <img class="photo" src="ppl/${i}.png" alt="${p.name}" />
+        <div class="pill like">LIKE</div>
+        <div class="pill nope">NOPE</div>
+        <div class="info">
+          <div class="title">${p.name}, ${p.age}</div>
+          <div class="bio">${p.bio}</div>
+        </div>`;
+
+      // Set depth so next cards peek
+      el.style.zIndex = (1000 - i).toString();
+      el.style.transform = 'translate3d(0,0,0)';
+
+      enableSwipe(el, i);
+      return el;
+    }
+
+    function renderStack(){
+      stack.innerHTML = '';
+      if(idx >= profiles.length){
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.innerHTML = '<div>No more locals nearby. Come back later.</div>';
+        stack.appendChild(empty);
+        return;
+      }
+      // Top card (current), plus a subtle next card for depth
+      const top = createCard(idx);
+      stack.appendChild(top);
+      if(idx + 1 < profiles.length){
+        const next = createCard(idx + 1);
+        next.style.transform = 'scale(0.98) translateY(8px)';
+        next.style.opacity = '0.9';
+        next.style.pointerEvents = 'none';
+        stack.appendChild(next);
+      }
+    }
+
+    function enableSwipe(card, i){
+      let startX = 0, startY = 0, dx = 0, dy = 0; let dragging = false;
+      const likePill = card.querySelector('.pill.like');
+      const nopePill = card.querySelector('.pill.nope');
+
+      function onPointerDown(e){
+        dragging = true;
+        card.setPointerCapture(e.pointerId);
+        startX = e.clientX; startY = e.clientY;
+        card.style.transition = 'none';
+      }
+      function onPointerMove(e){
+        if(!dragging) return;
+        dx = e.clientX - startX; dy = e.clientY - startY;
+        const rot = clamp(dx/14, -18, 18);
+        card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+        const likeAlpha = clamp((dx - 20)/110, 0, 1);
+        const nopeAlpha = clamp((-dx - 20)/110, 0, 1);
+        likePill.style.opacity = likeAlpha; likePill.style.scale = 0.9 + likeAlpha*0.15;
+        nopePill.style.opacity = nopeAlpha; nopePill.style.scale = 0.9 + nopeAlpha*0.15;
+      }
+      function onPointerUp(){
+        if(!dragging) return;
+        dragging = false;
+        const threshold = 90;
+        card.style.transition = 'transform 220ms ease';
+        if(dx > threshold){
+          fling('right');
+        } else if(dx < -threshold){
+          fling('left');
+        } else {
+          // snap back
+          card.style.transform = 'translate(0,0) rotate(0deg)';
+          likePill.style.opacity = 0; nopePill.style.opacity = 0;
+        }
+      }
+      function fling(dir){
+        const offX = dir === 'right' ? window.innerWidth : -window.innerWidth;
+        card.style.transform = `translate(${offX}px, ${dy}px) rotate(${dir==='right'?18:-18}deg)`;
+        setTimeout(() => { decide(dir === 'right', i); }, 180);
+      }
+
+      card.addEventListener('pointerdown', onPointerDown);
+      card.addEventListener('pointermove', onPointerMove);
+      card.addEventListener('pointerup', onPointerUp);
+      card.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function decide(liked, i){
+      if(liked){
+        const matched = Math.random() < 0.5;
+        if(matched){
+          const {lat, lng} = randomSFCoord();
+          houseImg.src = `house/${i}.png`;
+          coordsEl.textContent = `Exact Coordinates: ${lat}, ${lng}`;
+          document.getElementById('modalTitle').textContent = "It’s a Match!";
+          modal.classList.add('open');
+        } else {
+          // Simple mini-modal using same component but different header
+          houseImg.src = '';
+          coordsEl.textContent = '';
+          document.getElementById('modalTitle').textContent = 'Not a match :( keep swiping';
+          modal.classList.add('open');
+        }
+      }
+      // advance
+      idx++;
+      renderStack();
+    }
+
+    // Buttons
+    btnLike.addEventListener('click', () => simulateSwipe(true));
+    btnNope.addEventListener('click', () => simulateSwipe(false));
+
+    function simulateSwipe(like){
+      const card = stack.querySelector('.card');
+      if(!card) return;
+      card.style.transition = 'transform 220ms ease';
+      const offX = like ? window.innerWidth : -window.innerWidth;
+      card.style.transform = `translate(${offX}px, -10px) rotate(${like?16:-16}deg)`;
+      setTimeout(() => decide(like, idx), 180);
+    }
+
+    closeModalBtn.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('open'); });
+
+    // Init
+    preloadImages();
+    renderStack();
+  </script>
+</body>
+</html>
